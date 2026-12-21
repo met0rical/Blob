@@ -57,7 +57,7 @@ summary{cursor:pointer;padding:6px 0}
 <script>
 const K='blob-scorer-v2',KH='blob-scorer-history-v1',$app=document.getElementById('app');
 const ld=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
-let S=ld(K),H=ld(KH)||[],view='main',setup={n:4,names:[],max:null,pat:'d',ts:0,nt:false,hook:true};
+let S=ld(K),H=ld(KH)||[],view='main',setup={n:4,names:[],max:null,pat:'d',ts:0,nt:false,hook:true,dl:0};
 const lsS=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}};
 const lsH=()=>{try{localStorage.setItem(KH,JSON.stringify(H))}catch(e){}};
 const save=()=>{lsS();sync()},saveH=()=>{lsH();sync()};
@@ -82,8 +82,9 @@ function rSetup(){
  $app.innerHTML=`<div class=top><h1>Blob</h1><button class=ghost onclick="view='hist';render()">History</button></div>
  <datalist id=pn>${names().map(n=>`<option value="${esc(n)}">`).join('')}</datalist>
  <div class=card><h2>Players</h2><div class=seg>${[2,3,4,5,6].map(k=>`<button class="${k==setup.n?'on':''}" onclick="setN(${k})">${k}</button>`).join('')}</div>
- ${Array.from({length:setup.n},(_,i)=>`<input list=pn aria-label="Player ${i+1} name" placeholder="Player ${i+1}" value="${esc(setup.names[i]||'')}" oninput="setup.names[${i}]=this.value">`).join('')}
- <p class=mut style="margin:8px 0 0;font-size:.85rem">List players in seating order. The first player deals round 1 and the deal moves left. Use the same spelling each game so wins add up in History.</p></div>
+ ${Array.from({length:setup.n},(_,i)=>`<input list=pn aria-label="Player ${i+1} name" placeholder="Player ${i+1}" value="${esc(setup.names[i]||'')}" oninput="setup.names[${i}]=this.value;dlName(${i})">`).join('')}
+ <label>First dealer<select id=dl onchange="setup.dl=+this.value">${Array.from({length:setup.n},(_,i)=>opt(i,esc((setup.names[i]||'').trim()||'Player '+(i+1)),setup.dl)).join('')}</select></label>
+ <p class=mut style="margin:8px 0 0;font-size:.85rem">List players in seating order. The first dealer deals round 1 and the deal moves left. Use the same spelling each game so wins add up in History.</p></div>
  <div class=card><h2>Rounds</h2>
  <label>Most cards dealt (1–${lim})<input type=number min=1 max=${lim} value=${m} onchange="setup.max=Math.max(1,Math.min(${lim},+this.value||1));rSetup()"></label>
  <label>Order<select onchange="setup.pat=this.value">${opt('d',`${m} down to 1`,setup.pat)}${opt('du',`${m} down to 1, then back up`,setup.pat)}${opt('u','1 up to '+m,setup.pat)}${opt('ud',`1 up to ${m}, then back down`,setup.pat)}</select></label>
@@ -92,12 +93,13 @@ function rSetup(){
  <p class=mut style="margin:4px 0 0;font-size:.85rem">Trump runs ♣ ♦ ♥ ♠ then no trump (if included), starting from your choice above, and repeats.</p>
  <label class=chk><input type=checkbox ${setup.hook?'checked':''} onchange="setup.hook=this.checked"> Total bids can't equal the tricks dealt</label></div>
  <button class=go onclick="start()">Start game</button>`}
-function setN(n){setup.n=n;if(setup.max>limFor(n))setup.max=limFor(n);rSetup()}
+function dlName(i){const o=document.querySelector('#dl option[value="'+i+'"]');if(o)o.textContent=(setup.names[i]||'').trim()||'Player '+(i+1)}
+function setN(n){setup.n=n;if(setup.dl>=n)setup.dl=0;if(setup.max>limFor(n))setup.max=limFor(n);rSetup()}
 function mk(players,cards,cfg,off=0){const n=players.length;
  return{players,cfg,cards,off,hist:[],r:0,phase:'bid',bids:Array(n).fill(0),won:Array(n).fill(0),rec:null}}
 function start(){
  const n=setup.n,m=Math.min(setup.max??defMax(n),limFor(n));
- S=mk(Array.from({length:n},(_,i)=>(setup.names[i]||'').trim()||'Player '+(i+1)),seq(m,setup.pat),{hook:setup.hook,ts:setup.ts,nt:setup.nt});
+ S=mk(Array.from({length:n},(_,i)=>(setup.names[i]||'').trim()||'Player '+(i+1)),seq(m,setup.pat),{hook:setup.hook,ts:setup.ts,nt:setup.nt},setup.dl<n?setup.dl:0);
  save();render()}
 function rematch(){S=mk(S.players,S.cards,S.cfg,((S.off||0)+S.cards.length)%S.players.length);save();render()}
 
