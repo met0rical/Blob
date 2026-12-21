@@ -73,7 +73,17 @@ const sc=(b,w)=>b==w?1:0;
 const tot=(i,hist=S.hist)=>hist.reduce((a,h)=>a+sc(h.bids[i],h.won[i]),0);
 const tw=(i,hist=S.hist)=>hist.reduce((a,h)=>a+(h.bids[i]==h.won[i]?h.won[i]:0),0);
 const sum=a=>a.reduce((x,y)=>x+y,0);
-const render=()=>view=='hist'?rHist():S?rGame():rSetup();
+const render=()=>{view=='hist'?rHist():S?rGame():rSetup();wake()};
+// Keep the phone screen on while a game is in progress (Screen Wake Lock API; needs HTTPS).
+let WL=null,wlBusy=false,wlAgain=false;
+const wantWake=()=>!!S&&S.r<S.cards.length&&document.visibilityState=='visible';
+async function wake(){if(!('wakeLock' in navigator))return;
+ if(wlBusy){wlAgain=true;return}
+ wlBusy=true;wlAgain=false;
+ try{if(wantWake()&&!WL){const w=await navigator.wakeLock.request('screen');WL=w;w.addEventListener('release',()=>{if(WL==w)WL=null})}
+  else if(!wantWake()&&WL){const w=WL;WL=null;await w.release()}}catch(e){}
+ wlBusy=false;if(wlAgain)wake()}
+document.addEventListener('visibilitychange',wake);
 const names=()=>[...new Set(H.flatMap(g=>g.players))];
 
 function rSetup(){
